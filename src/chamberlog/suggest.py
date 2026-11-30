@@ -19,6 +19,12 @@ __all__ = ["suggest_mapping"]
 _VARIABLE_RULES: list[tuple[str, tuple[str, ...]]] = [
     ("water_temperature", ("water temp", "solution temp", "reservoir temp", "nutrient temp")),
     ("dissolved_oxygen", ("dissolved", "d.o.")),
+    ("tan", ("tan", "ammonia", "nh3", "nh4")),
+    ("nitrite_n", ("nitrite", "no2")),
+    ("nitrate_n", ("nitrate", "no3")),
+    ("alkalinity", ("alkalinity", "alk")),
+    ("flow_rate", ("flow",)),
+    ("water_level", ("level", "depth")),
     ("co2", ("co2", "carbon dioxide")),
     ("o2", ("o2", "oxygen")),
     ("relative_humidity", ("rh", "humid")),
@@ -34,7 +40,9 @@ _UNIT_RULES: list[tuple[str, str]] = [
     ("degF", r"(°\s*f|deg\s*f|\(f\)|\bf\b)"), ("degC", r"(°\s*c|deg\s*c|\(c\)|\bc\b)"), ("K", r"(\(k\)|\bkelvin\b)"),
     ("uS/cm", r"(us/cm|µs/cm|μs/cm)"), ("mS/cm", r"ms/cm"), ("dS/m", r"ds/m"),
     ("hPa", r"\bhpa\b"), ("kPa", r"\bkpa\b"), ("mbar", r"\bmbar\b"), ("psi", r"\bpsi\b"), ("Pa", r"\bpa\b"),
-    ("ppm", r"\bppm\b"), ("percent", r"(%|percent)"), ("umol/m2/s", r"(umol|µmol|μmol)"), ("mg/L", r"mg/l"),
+    ("ppm", r"\bppm\b"), ("percent", r"(%|percent)"), ("umol/m2/s", r"(umol|µmol|μmol)"), ("mg/L", r"mg/l"), ("ug/L", r"(ug/l|µg/l|μg/l)"),
+    ("L/min", r"(l/min|lpm)"), ("L/h", r"(l/h\b|lph)"), ("m3/h", r"m3/h"), ("gal/min", r"(gal/min|gpm)"),
+    ("mm", r"\bmm\b"), ("cm", r"\bcm\b"), ("in", r"(\binch|\bin\b)"),
 ]
 
 

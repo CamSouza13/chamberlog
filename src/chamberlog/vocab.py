@@ -35,5 +35,11 @@ _V = [
     Variable("ec", "mS/cm", "conductivity", 0.0, 20.0, "Electrical conductivity of the nutrient solution"),
     Variable("ph", "pH", "ph", 0.0, 14.0, "pH of the nutrient solution"),
     Variable("dissolved_oxygen", "mg/L", "concentration", 0.0, 50.0, "Dissolved oxygen in the nutrient solution"),
+    Variable("tan", "mg/L", "concentration", 0.0, 100.0, "Total ammonia nitrogen"),
+    Variable("nitrite_n", "mg/L", "concentration", 0.0, 100.0, "Nitrite nitrogen"),
+    Variable("nitrate_n", "mg/L", "concentration", 0.0, 2000.0, "Nitrate nitrogen"),
+    Variable("alkalinity", "mg/L", "concentration", 0.0, 1000.0, "Alkalinity as calcium carbonate"),
+    Variable("flow_rate", "L/min", "flow", 0.0, 100000.0, "Water flow rate"),
+    Variable("water_level", "cm", "length", 0.0, 2000.0, "Water level"),
 ]
 VARIABLES: dict[str, Variable] = {v.name: v for v in _V}

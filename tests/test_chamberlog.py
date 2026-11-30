@@ -163,3 +163,76 @@ def test_cli_suggest(tmp_path, capsys):
     out = tmp_path / "m.json"
     assert main(["suggest", str(EX / "controller_export.csv"), "--timezone", "America/Los_Angeles", "--chamber", "GC-01", "-o", str(out)]) == 0
     assert len(json.loads(out.read_text())["columns"]) == 7
+
+
+@pytest.mark.parametrize("value, src, dst, dim, expected", [
+    (60.0, "L/h", "L/min", "flow", 1.0), (1.0, "m3/h", "L/min", "flow", 1000 / 60), (1.0, "gal/min", "L/min", "flow", 3.785411784),
+    (1.0, "in", "cm", "length", 2.54), (250.0, "mm", "cm", "length", 25.0), (500.0, "ug/L", "mg/L", "concentration", 0.5),
+])
+def test_water_side_units(value, src, dst, dim, expected):
+    assert float(cl.convert(value, src, dst, dim)) == pytest.approx(expected)
+
+
+@pytest.mark.parametrize("header, variable, unit", [
+    ("TAN mg/L", "tan", "mg/L"), ("Ammonia (mg/L)", "tan", "mg/L"), ("Nitrite mg/L", "nitrite_n", "mg/L"),
+    ("NO3-N mg/L", "nitrate_n", "mg/L"), ("Alkalinity mg/L", "alkalinity", "mg/L"), ("Flow gpm", "flow_rate", "gal/min"),
+    ("Tank level cm", "water_level", "cm"), ("CO2 ppm", "co2", "ppm"), ("O2 %", "o2", "percent"),
+])
+def test_water_side_header_rules(header, variable, unit):
+    df = pd.DataFrame({"when": ["2026-01-01 00:00:00"], header: [1.0]})
+    mapping, _ = cl.suggest_mapping(df, "UTC", "X")
+    assert mapping["columns"][header] == {"variable": variable, "unit": unit}
+
+
+def synthetic_log(n=49, k=0.05):
+    t = pd.date_range("2026-07-01T00:00:00Z", periods=n, freq="30min")
+    hours = np.arange(n) * 0.5
+    stamp = t.strftime("%Y-%m-%dT%H:%M:%SZ")
+    co2 = 420 + 1500 * np.exp(-k * hours)
+    temp = 24 + 3 * np.sin(hours / 4)
+    rows = [pd.DataFrame({"time": stamp, "chamber_id": "GC-01", "variable": "co2", "value": co2, "unit": "ppm", "sensor_id": "C1", "qc": "good"}),
+            pd.DataFrame({"time": stamp, "chamber_id": "GC-01", "variable": "air_temperature", "value": temp, "unit": "degC", "sensor_id": "T1", "qc": "good"})]
+    return pd.concat(rows, ignore_index=True)[list(cl.COLUMNS)]
+
+
+def test_report_statistics_and_limits():
+    df = synthetic_log()
+    rep = cl.summarize(df, {"air_temperature": {"low": 22, "high": 26.5}})
+    row = rep.summary.set_index("variable").loc["air_temperature"]
+    temps = df[df["variable"] == "air_temperature"]["value"]
+    assert row["mean"] == pytest.approx(temps.mean())
+    assert row["above_limit"] == int((temps > 26.5).sum()) > 0
+    assert row["below_limit"] == int((temps < 22).sum()) > 0
+    assert sum("air_temperature" in a for a in rep.alerts) == 2
+    assert row["median_interval_s"] == 1800
+
+
+def test_report_flags_gaps_and_missing():
+    df = synthetic_log()
+    co2 = df["variable"] == "co2"
+    df = df.drop(df[co2].index[10:20]).reset_index(drop=True)          # a five-hour gap
+    idx = df[df["variable"] == "air_temperature"].index[:6]
+    df.loc[idx, "value"] = np.nan
+    df.loc[idx, "qc"] = "missing"
+    rep = cl.summarize(df)
+    assert any("co2: longest gap" in a for a in rep.alerts)
+    assert any("air_temperature: 6 missing" in a for a in rep.alerts)
+
+
+def test_report_leak_fit_recovers_rate():
+    rep = cl.summarize(synthetic_log(k=0.05), leak={"variable": "co2", "ambient": 420.0})
+    assert rep.leak["rate_per_hour"] == pytest.approx(0.05, rel=1e-9)
+    assert rep.leak["r_squared"] == pytest.approx(1.0)
+
+
+def test_report_html_and_cli(tmp_path, capsys):
+    df = synthetic_log()
+    src, out, lim = tmp_path / "c.csv", tmp_path / "r.html", tmp_path / "l.json"
+    cl.write_csv(df, src)
+    lim.write_text(json.dumps({"co2": {"high": 1500}}))
+    assert main(["report", str(src), "-o", str(out), "--limits", str(lim), "--leak-variable", "co2", "--leak-ambient", "420"]) == 0
+    page = out.read_text()
+    assert page.startswith("<!DOCTYPE html>") and "<svg" in page and "Leak test" in page and "above the upper limit" in page
+    assert "ALERT" in capsys.readouterr().out
+    with pytest.raises(ValueError):
+        cl.summarize(df, {"salinity": {"high": 1}})

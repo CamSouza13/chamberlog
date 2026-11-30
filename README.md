@@ -34,7 +34,9 @@ One row per reading.
 | `pressure`, `vpd` | kPa | kPa, Pa, hPa, mbar, bar, psi, atm |
 | `ec` | mS/cm | mS/cm, uS/cm, dS/m |
 | `ph` | pH | pH |
-| `dissolved_oxygen` | mg/L | mg/L, g/m3 |
+| `dissolved_oxygen`, `tan`, `nitrite_n`, `nitrate_n`, `alkalinity` | mg/L | mg/L, g/m3, ug/L, g/L |
+| `flow_rate` | L/min | L/min, L/h, L/s, m3/h, gal/min |
+| `water_level` | cm | cm, mm, m, in |
 
 Each variable has wide plausibility bounds. A reading outside them is kept and flagged `suspect`. The bounds exist to catch unit mistakes and sensor faults and are not agronomic targets.
 
@@ -71,10 +73,20 @@ Naive timestamps are localized to the mapped time zone and converted to UTC. A t
 
 Vapor pressure deficit uses the saturation vapor pressure of Allen et al. (1998), equation 11: 0.6108 exp(17.27 T / (T + 237.3)) kPa.
 
+## Operator report
+
+```
+python -m chamberlog report canonical.csv -o report.html --limits examples/limits.json
+python -m chamberlog report canonical.csv -o report.html --leak-variable co2 --leak-ambient 420
+```
+
+The report is one self-contained HTML page. For each chamber and variable it gives the latest, mean, minimum, and maximum of the good readings, counts of suspect and missing readings, and a trend line. It raises alerts for readings outside the operating limits in `limits.json`, for a missing or suspect share above 5 percent, and for gaps longer than three times the median interval. With the leak options it fits an exchange rate to a tracer decay.
+
 ## Limits
 
 - No vendor-specific importers are included, because no vendor export format was verified. Conversion is driven by a mapping file, which `suggest` can draft from column headers. The example export is synthetic and matches no real controller.
-- The vocabulary covers 11 variables. Light spectrum, airflow, irrigation volume, and actuator states are not covered.
+- The vocabulary covers 17 variables for air and water. Light spectrum, airflow, irrigation volume, and actuator states are not covered.
+- The report is a static file built from one log. It does not read live data.
 - There is no resampling, gap filling, or sensor drift correction.
 
 ## Reference

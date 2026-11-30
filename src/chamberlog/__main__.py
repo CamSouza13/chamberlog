@@ -25,6 +25,11 @@ def main(argv: list[str] | None = None) -> int:
     g = sub.add_parser("suggest", help="draft a mapping file from column headers; review before use")
     g.add_argument("source"); g.add_argument("--timezone", required=True); g.add_argument("--chamber", required=True)
     g.add_argument("-o", "--output", required=True)
+    r = sub.add_parser("report", help="write an operator report with statistics and alerts")
+    r.add_argument("path"); r.add_argument("-o", "--output", required=True); r.add_argument("--limits")
+    r.add_argument("--title", default="Chamber report")
+    r.add_argument("--leak-variable"); r.add_argument("--leak-ambient", type=float)
+    r.add_argument("--leak-start"); r.add_argument("--leak-end")
     v = sub.add_parser("validate", help="check a canonical file")
     v.add_argument("path")
     sub.add_parser("variables", help="list the controlled vocabulary")
@@ -42,6 +47,28 @@ def main(argv: list[str] | None = None) -> int:
         print(f"wrote {a.output} with {len(mapping['columns'])} mapped columns; review it before converting")
         for note in notes:
             print(f"NOTE {note}")
+        return 0
+    if a.command == "report":
+        from .report import render_html, summarize
+        limits = None
+        if a.limits:
+            with open(a.limits, encoding="utf-8") as fh:
+                limits = json.load(fh)
+        leak = None
+        if a.leak_variable:
+            if a.leak_ambient is None:
+                p.error("--leak-ambient is required with --leak-variable")
+            leak = {"variable": a.leak_variable, "ambient": a.leak_ambient}
+            if a.leak_start:
+                leak["start"] = a.leak_start
+            if a.leak_end:
+                leak["end"] = a.leak_end
+        rep = summarize(read_csv(a.path), limits, leak=leak)
+        with open(a.output, "w", encoding="utf-8") as fh:
+            fh.write(render_html(rep, a.title))
+        print(f"wrote {a.output}: {len(rep.summary)} variables, {len(rep.alerts)} alert(s)")
+        for alert in rep.alerts:
+            print(f"ALERT {alert}")
         return 0
     if a.command == "validate":
         errors = validate(read_csv(a.path))

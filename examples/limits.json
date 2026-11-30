@@ -1,0 +1,18 @@
+{
+  "air_temperature": {
+    "low": 18,
+    "high": 28
+  },
+  "relative_humidity": {
+    "low": 50,
+    "high": 75
+  },
+  "co2": {
+    "low": 400,
+    "high": 1500
+  },
+  "ph": {
+    "low": 5.5,
+    "high": 6.5
+  }
+}
