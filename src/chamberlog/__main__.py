@@ -30,11 +30,17 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--title", default="Chamber report")
     r.add_argument("--leak-variable"); r.add_argument("--leak-ambient", type=float)
     r.add_argument("--leak-start"); r.add_argument("--leak-end")
+    sv = sub.add_parser("serve", help="run the telemetry service (token from the CHAMBERLOG_TOKEN environment variable)")
+    sv.add_argument("--db", required=True); sv.add_argument("--limits"); sv.add_argument("--host", default="127.0.0.1")
+    sv.add_argument("--port", type=int, default=8080)
     v = sub.add_parser("validate", help="check a canonical file")
     v.add_argument("path")
     sub.add_parser("variables", help="list the controlled vocabulary")
     a = p.parse_args(argv)
 
+    if a.command == "serve":
+        from .server import serve
+        return serve(a.db, a.limits, a.host, a.port)
     if a.command == "variables":
         for var in VARIABLES.values():
             print(f"{var.name:20s} {var.unit:10s} {var.description}")

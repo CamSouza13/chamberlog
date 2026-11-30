@@ -82,6 +82,26 @@ python -m chamberlog report canonical.csv -o report.html --leak-variable co2 --l
 
 The report is one self-contained HTML page. For each chamber and variable it gives the latest, mean, minimum, and maximum of the good readings, counts of suspect and missing readings, and a trend line. It raises alerts for readings outside the operating limits in `limits.json`, for a missing or suspect share above 5 percent, and for gaps longer than three times the median interval. With the leak options it fits an exchange rate to a tracer decay.
 
+## Telemetry service
+
+```
+CHAMBERLOG_TOKEN=$(openssl rand -hex 24) chamberlog serve --db chamber.sqlite --limits examples/limits.json
+```
+
+A small HTTP service on the standard library and SQLite. Sensor nodes post readings, and operators fetch data, alerts, and reports.
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /health` | Liveness check, no authentication |
+| `POST /api/readings` | Store one message: `{"chamber_id", "sensor_id", "time", "readings": {variable: value}}` |
+| `GET /api/readings.csv` | Canonical CSV. Query: `chamber`, `start`, `end` |
+| `GET /api/alerts` | Readings outside the configured limits. Query: `chamber`, `since` |
+| `GET /report` | The operator report for the last `hours` (default 24) |
+
+Values are sent in the canonical unit of each variable. `time` may be omitted by a node without a clock, and the server stamps the message. A repeated message is ignored, so a node can retry safely. Values outside the plausible range of a variable are stored as `suspect` and raise no alert.
+
+Every endpoint except `/health` needs the token, as `Authorization: Bearer <token>` or as the password of HTTP Basic authentication. The server speaks plain HTTP and listens on 127.0.0.1 by default. Put it behind a reverse proxy with TLS before any network use. It has one shared token, no user accounts, and no outbound notifications.
+
 ## Limits
 
 - No vendor-specific importers are included, because no vendor export format was verified. Conversion is driven by a mapping file, which `suggest` can draft from column headers. The example export is synthetic and matches no real controller.
