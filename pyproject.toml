@@ -1,0 +1,27 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "chamberlog"
+version = "0.1.0"
+description = "A common format, converter, and validator for growth chamber telemetry"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Cameron Souza" }]
+keywords = ["controlled environment agriculture", "growth chamber", "telemetry", "data standard"]
+dependencies = ["numpy>=1.24", "pandas>=2.0"]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[project.scripts]
+chamberlog = "chamberlog.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/chamberlog"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

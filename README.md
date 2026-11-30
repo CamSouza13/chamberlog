@@ -1,0 +1,86 @@
+# chamberlog
+
+A common format, converter, and validator for growth chamber telemetry.
+
+Status: version 0.1.0. Not published to PyPI. The format is a proposal and has not been reviewed or adopted by any other group.
+
+## Why
+
+Chamber controllers export wide tables with their own column names, units, and local timestamps. Records from two chambers cannot be compared or pooled until those are reconciled. `chamberlog` defines one long format and converts wide exports into it.
+
+## Canonical format
+
+One row per reading.
+
+| Column | Content |
+|---|---|
+| `time` | UTC, ISO 8601, `YYYY-MM-DDTHH:MM:SSZ` |
+| `chamber_id` | Chamber identifier |
+| `variable` | Name from the controlled vocabulary |
+| `value` | Number in the canonical unit |
+| `unit` | Canonical unit of the variable |
+| `sensor_id` | Sensor identifier, may be empty |
+| `qc` | `good`, `suspect`, or `missing` |
+
+## Vocabulary
+
+| Variable | Unit | Accepted source units |
+|---|---|---|
+| `air_temperature`, `water_temperature` | degC | degC, degF, K |
+| `relative_humidity` | percent | percent, fraction |
+| `co2` | ppm | ppm, percent, fraction |
+| `o2` | percent | percent, fraction, ppm |
+| `ppfd` | umol/m2/s | umol/m2/s |
+| `pressure`, `vpd` | kPa | kPa, Pa, hPa, mbar, bar, psi, atm |
+| `ec` | mS/cm | mS/cm, uS/cm, dS/m |
+| `ph` | pH | pH |
+| `dissolved_oxygen` | mg/L | mg/L, g/m3 |
+
+Each variable has wide plausibility bounds. A reading outside them is kept and flagged `suspect`. The bounds exist to catch unit mistakes and sensor faults and are not agronomic targets.
+
+## Use
+
+```
+pip install -e ".[test]"
+python -m chamberlog convert examples/controller_export.csv examples/mapping.json -o canonical.csv --vpd
+python -m chamberlog validate canonical.csv
+python -m chamberlog variables
+```
+
+The mapping file names the time column and its time zone, the chamber, and the variable and unit of each source column. See `examples/mapping.json`.
+
+A first draft of the mapping can be generated from the column headers:
+
+```
+python -m chamberlog suggest export.csv --timezone America/Los_Angeles --chamber GC-01 -o mapping.json
+```
+
+The command matches header text against keyword rules, reports every unit it had to assume, and leaves out columns it does not recognize. Review the file before converting.
+
+```python
+import pandas as pd, json, chamberlog as cl
+
+mapping = json.load(open("examples/mapping.json"))
+df = cl.from_wide(pd.read_csv("examples/controller_export.csv"), mapping)
+df = cl.add_vpd(df)
+cl.validate(df)          # [] when valid
+cl.to_wide(df, include_suspect=False)
+```
+
+Naive timestamps are localized to the mapped time zone and converted to UTC. A timestamp inside a daylight-saving gap or overlap raises an error, because the file does not define its UTC time.
+
+Vapor pressure deficit uses the saturation vapor pressure of Allen et al. (1998), equation 11: 0.6108 exp(17.27 T / (T + 237.3)) kPa.
+
+## Limits
+
+- No vendor-specific importers are included, because no vendor export format was verified. Conversion is driven by a mapping file, which `suggest` can draft from column headers. The example export is synthetic and matches no real controller.
+- The vocabulary covers 11 variables. Light spectrum, airflow, irrigation volume, and actuator states are not covered.
+- There is no resampling, gap filling, or sensor drift correction.
+
+## Reference
+
+Allen, R. G., Pereira, L. S., Raes, D., and Smith, M. 1998. Crop evapotranspiration: Guidelines for computing crop water requirements. FAO Irrigation and Drainage Paper 56. FAO, Rome.
+
+## License
+
+MIT.

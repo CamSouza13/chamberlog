@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "chamberlog: a common format for growth chamber telemetry"
+abstract: "Controlled vocabulary, unit conversion, converter, and validator for growth chamber sensor records."
+type: software
+version: 0.1.0
+date-released: 2026-11-29
+license: MIT
+authors:
+  - family-names: Souza
+    given-names: Cameron
+    orcid: "https://orcid.org/0009-0006-0296-3697"
+    affiliation: "Oregon State University"

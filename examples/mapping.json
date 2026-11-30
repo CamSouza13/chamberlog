@@ -1,0 +1,13 @@
+{
+  "time": {"column": "Timestamp", "timezone": "America/Los_Angeles"},
+  "chamber_id": "GC-01",
+  "columns": {
+    "Temp (F)": {"variable": "air_temperature", "unit": "degF", "sensor_id": "T1"},
+    "RH (%)": {"variable": "relative_humidity", "unit": "percent", "sensor_id": "H1"},
+    "CO2 (ppm)": {"variable": "co2", "unit": "ppm", "sensor_id": "C1"},
+    "PAR": {"variable": "ppfd", "unit": "umol/m2/s", "sensor_id": "Q1"},
+    "EC (uS/cm)": {"variable": "ec", "unit": "uS/cm", "sensor_id": "E1"},
+    "pH": {"variable": "ph", "unit": "pH", "sensor_id": "P1"},
+    "Baro (hPa)": {"variable": "pressure", "unit": "hPa", "sensor_id": "B1"}
+  }
+}
